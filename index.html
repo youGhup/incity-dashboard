@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incity Kids — لوحة التحليلات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#080A0F; --surface:#0F1218; --card:#141820; --card2:#1A1F2B;
+  --border:#232838; --border2:#2D3447;
+  --gold:#E8C547; --gold2:#C4A43A; --blue:#5B8FE8; --red:#E8725B;
+  --green:#4EC97B; --purple:#9B7FE8;
+  --text:#EDF0F7; --text2:#9AA3BC; --text3:#5A6280;
+  --font:'Cairo',sans-serif; --mono:'IBM Plex Mono',monospace; --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+/* SIDEBAR */
+.sb{position:fixed;right:0;top:0;bottom:0;width:64px;background:var(--surface);
+  border-left:1px solid var(--border);display:flex;flex-direction:column;
+  align-items:center;padding:16px 0;gap:2px;z-index:200;transition:width .25s}
+.sb:hover{width:190px}
+.sb-logo{width:38px;height:38px;background:var(--gold);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:15px;color:#000;margin-bottom:12px;flex-shrink:0}
+.ni{width:100%;padding:9px 13px;display:flex;align-items:center;gap:10px;
+  cursor:pointer;border-radius:7px;color:var(--text3);overflow:hidden;
+  white-space:nowrap;transition:all .2s;font-size:13px;font-weight:600}
+.ni:hover,.ni.on{background:rgba(232,197,71,.1);color:var(--gold)}
+.ni-ic{font-size:18px;flex-shrink:0;width:22px;text-align:center}
+.ni-lb{opacity:0;transition:opacity .2s}
+.sb:hover .ni-lb{opacity:1}
+
+/* MAIN */
+.main{margin-right:64px;padding:20px}
+@media(max-width:700px){.main{margin-right:0;padding:12px}.sb{display:none}}
+
+/* PAGES */
+.pg{display:none}.pg.on{display:block}
+
+/* TOPBAR */
+.tb{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.tb-title{font-size:20px;font-weight:700}
+.tb-tag{font-family:var(--mono);font-size:10px;color:var(--gold);
+  background:rgba(232,197,71,.08);border:1px solid rgba(232,197,71,.2);
+  padding:5px 10px;border-radius:5px}
+
+/* FILTER BAR */
+.fb{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+select,input[type=date]{background:var(--card2);border:1px solid var(--border2);
+  border-radius:7px;color:var(--text);padding:7px 10px;font-family:var(--font);
+  font-size:12px;cursor:pointer;outline:none;transition:border-color .2s}
+select:focus,input[type=date]:focus{border-color:var(--gold)}
+.fb-btn{padding:7px 18px;border:none;border-radius:7px;font-family:var(--font);
+  font-size:12px;font-weight:700;cursor:pointer;transition:opacity .2s}
+.fb-btn.primary{background:var(--gold);color:#000}
+.fb-btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.fb-btn:hover{opacity:.88}
+
+/* DUAL DATE */
+.dual-wrap{display:flex;flex-direction:column;gap:3px;min-width:260px}
+.dual-row{display:flex;gap:6px;align-items:center}
+.dual-sep{color:var(--text3);font-size:11px}
+.hijri-lbl{font-size:9px;color:var(--gold);font-family:var(--mono);text-align:center;min-height:12px}
+.mode-tabs{display:flex;gap:4px;margin-bottom:4px}
+.mode-tab{padding:3px 10px;font-size:10px;font-weight:700;border-radius:5px;cursor:pointer;
+  border:1px solid var(--border2);color:var(--text3);transition:all .2s}
+.mode-tab.on{background:rgba(232,197,71,.15);border-color:rgba(232,197,71,.3);color:var(--gold)}
+
+/* KPI GRID */
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px;position:relative;overflow:hidden;transition:transform .2s}
+.kpi:hover{transform:translateY(-2px)}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--kc,var(--gold))}
+.kl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.kv{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1;margin-bottom:3px}
+.ks{font-size:10px;color:var(--text3)}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.sp2{grid-column:span 2}
+@media(max-width:900px){.sp2{grid-column:span 1}}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.ct{font-size:13px;font-weight:700}
+.cs{font-size:10px;color:var(--text3);margin-top:2px}
+canvas{max-height:240px}
+
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:var(--surface)}
+th{padding:9px 12px;text-align:right;color:var(--text3);font-size:9px;
+  letter-spacing:.5px;font-weight:700;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid rgba(35,40,56,.4);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.015)}
+.num{font-family:var(--mono);font-size:11px}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:700}
+.ta{background:rgba(78,201,123,.12);color:var(--green)}
+.tb2{background:rgba(91,143,232,.12);color:var(--blue)}
+.tc{background:rgba(232,114,91,.12);color:var(--red)}
+.tfr{background:rgba(155,127,232,.12);color:var(--purple)}
+.tmain{background:rgba(78,201,123,.12);color:var(--green)}
+.bc{display:flex;align-items:center;gap:6px}
+.bbar{height:3px;border-radius:2px;background:var(--gold)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tab{padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;
+  color:var(--text3);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s}
+.tab.on{color:var(--gold);border-bottom-color:var(--gold)}
+.tp{display:none}.tp.on{display:block}
+
+/* ACTION CARDS */
+.ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.ac{border-radius:var(--r);padding:18px;border:1px solid}
+.ac.adha{background:rgba(78,201,123,.05);border-color:rgba(78,201,123,.2)}
+.ac.short{background:rgba(232,114,91,.05);border-color:rgba(232,114,91,.2)}
+.ac.mid{background:rgba(232,197,71,.05);border-color:rgba(232,197,71,.2)}
+.ac.strat{background:rgba(91,143,232,.05);border-color:rgba(91,143,232,.2)}
+.at{font-size:9px;font-weight:800;letter-spacing:1px;margin-bottom:6px;text-transform:uppercase}
+.adha .at{color:var(--green)}.short .at{color:var(--red)}
+.mid .at{color:var(--gold)}.strat .at{color:var(--blue)}
+.ah{font-size:13px;font-weight:700;margin-bottom:5px}
+.ab{font-size:12px;color:var(--text2);line-height:1.65}
+.atag{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:4px;font-size:10px;font-weight:600}
+.adha .atag{background:rgba(78,201,123,.15);color:var(--green)}
+.short .atag{background:rgba(232,114,91,.15);color:var(--red)}
+.mid .atag{background:rgba(232,197,71,.15);color:var(--gold)}
+.strat .atag{background:rgba(91,143,232,.15);color:var(--blue)}
+
+/* LOADING */
+.spinner{width:32px;height:32px;border:3px solid var(--border2);
+  border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-box{padding:40px;text-align:center;color:var(--text3);font-size:12px}
+
+/* QUALITY */
+.qi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+.qi-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.qi-title{font-size:13px;font-weight:700;margin-bottom:3px}
+.qi-body{font-size:11px;color:var(--text2);line-height:1.6}
+.qi-action{margin-top:6px;font-size:11px;color:var(--gold)}
+
+/* SEASONS EDITOR */
+.se{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.sr{display:flex;align-items:center;gap:10px;padding:10px 0;
+  border-bottom:1px solid rgba(35,40,56,.4);flex-wrap:wrap}
+.sr:last-child{border-bottom:none}
+.sr-name{font-size:13px;font-weight:700;min-width:130px}
+.si{background:var(--card2);border:1px solid var(--border2);border-radius:6px;
+  color:var(--text);padding:5px 9px;font-family:var(--mono);font-size:11px;
+  width:80px;outline:none}
+.sa-btn{padding:5px 14px;background:var(--gold);color:#000;border:none;
+  border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
+.sadd-btn{padding:8px 18px;background:transparent;border:1px dashed var(--border2);
+  color:var(--text2);border-radius:7px;font-size:12px;cursor:pointer;
+  transition:all .2s;margin-top:12px}
+.sadd-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* PEAK CALENDAR */
+.pcal{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:8px}
+.pd{aspect-ratio:1;border-radius:5px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:9px;
+  background:var(--card2);border:1px solid var(--border);cursor:default}
+.pd.hot{background:rgba(232,197,71,.25);border-color:rgba(232,197,71,.5)}
+.pd.warm{background:rgba(232,197,71,.1);border-color:rgba(232,197,71,.25)}
+.pd.eid{background:rgba(232,114,91,.2);border-color:rgba(232,114,91,.4)}
+.pd.cold{opacity:.35}
+.pd-n{font-size:12px;font-weight:700;font-family:var(--mono)}
+.pd-ic{font-size:8px;margin-top:1px}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sb">
+  <div class="sb-logo">IC</div>
+  <div class="ni on" onclick="nav('overview',this)"><span class="ni-ic">📊</span><span class="ni-lb">الملخص</span></div>
+  <div class="ni" onclick="nav('branches',this)"><span class="ni-ic">🏪</span><span class="ni-lb">الفروع</span></div>
+  <div class="ni" onclick="nav('products',this)"><span class="ni-ic">👗</span><span class="ni-lb">المنتجات</span></div>
+  <div class="ni" onclick="nav('timing',this)"><span class="ni-ic">⏰</span><span class="ni-lb">التوقيت</span></div>
+  <div class="ni" onclick="nav('staff',this)"><span class="ni-ic">👤</span><span class="ni-lb">الموظفون</span></div>
+  <div class="ni" onclick="nav('franchise',this)"><span class="ni-ic">🤝</span><span class="ni-lb">الفرانشايز</span></div>
+  <div class="ni" onclick="nav('action',this)"><span class="ni-ic">🎯</span><span class="ni-lb">خطة العمل</span></div>
+  <div class="ni" onclick="nav('seasons',this)"><span class="ni-ic">⚙️</span><span class="ni-lb">المواسم</span></div>
+  <div class="ni" onclick="nav('quality',this)"><span class="ni-ic">⚠️</span><span class="ni-lb">جودة البيانات</span></div>
+</nav>
+
+<div class="main">
+
+<!-- FILTER BAR -->
+<div class="fb" id="filter-bar">
+  <!-- Date with dual calendar -->
+  <div class="fg dual-wrap">
+    <label class="fl">الفترة الزمنية</label>
+    <div class="mode-tabs">
+      <div class="mode-tab on" id="mt-greg" onclick="setDateMode('greg')">ميلادي</div>
+      <div class="mode-tab" id="mt-hijri" onclick="setDateMode('hijri')">هجري</div>
+    </div>
+    <!-- Gregorian mode -->
+    <div id="mode-greg">
+      <div class="dual-row">
+        <input type="date" id="gf" onchange="syncH('f')" style="width:140px">
+        <span class="dual-sep">←</span>
+        <input type="date" id="gt" onchange="syncH('t')" style="width:140px">
+      </div>
+      <div class="dual-row" style="justify-content:space-between">
+        <div class="hijri-lbl" id="hl-f"></div>
+        <div class="hijri-lbl" id="hl-t"></div>
+      </div>
+    </div>
+    <!-- Hijri mode -->
+    <div id="mode-hijri" style="display:none">
+      <div class="dual-row">
+        <select id="hy-f" onchange="syncG()" style="width:80px">
+          <option value="">السنة</option>
+          <option value="1445">1445هـ</option>
+          <option value="1446">1446هـ</option>
+          <option value="1447">1447هـ</option>
+        </select>
+        <select id="hm-f" onchange="syncG()" style="width:110px">
+          <option value="">الشهر</option>
+          <option value="1">محرم</option><option value="2">صفر</option>
+          <option value="3">ربيع الأول</option><option value="4">ربيع الثاني</option>
+          <option value="5">جمادى الأولى</option><option value="6">جمادى الثانية</option>
+          <option value="7">رجب</option><option value="8">شعبان</option>
+          <option value="9">رمضان</option><option value="10">شوال</option>
+          <option value="11">ذو القعدة</option><option value="12">ذو الحجة</option>
+        </select>
+        <span class="dual-sep">←</span>
+        <select id="hy-t" onchange="syncG()" style="width:80px">
+          <option value="">السنة</option>
+          <option value="1445">1445هـ</option>
+          <option value="1446">1446هـ</option>
+          <option value="1447">1447هـ</option>
+        </select>
+        <select id="hm-t" onchange="syncG()" style="width:110px">
+          <option value="">الشهر</option>
+          <option value="1">محرم</option><option value="2">صفر</option>
+          <option value="3">ربيع الأول</option><option value="4">ربيع الثاني</option>
+          <option value="5">جمادى الأولى</option><option value="6">جمادى الثانية</option>
+          <option value="7">رجب</option><option value="8">شعبان</option>
+          <option value="9">رمضان</option><option value="10">شوال</option>
+          <option value="11">ذو القعدة</option><option value="12">ذو الحجة</option>
+        </select>
+      </div>
+      <div class="hijri-lbl" id="hl-greg" style="text-align:right;margin-top:3px"></div>
+    </div>
+  </div>
+
+  <!-- Season filter -->
+  <div class="fg">
+    <label class="fl">الموسم</label>
+    <select id="f-season">
+      <option value="">كل المواسم</option>
+      <option value="رمضان">رمضان</option>
+      <option value="عيد الفطر">عيد الفطر</option>
+      <option value="عيد الأضحى">عيد الأضحى</option>
+      <option value="عادي">خارج المواسم</option>
+    </select>
+  </div>
+
+  <!-- Branch filters -->
+  <div class="fg">
+    <label class="fl">نوع الفرع</label>
+    <select id="f-btype">
+      <option value="">الكل</option>
+      <option value="مركزي">مركزي</option>
+      <option value="فرانشايز">فرانشايز</option>
+    </select>
+  </div>
+  <div class="fg">
+    <label class="fl">الفرع</label>
+    <select id="f-branch"><option value="">كل الفروع</option></select>
+  </div>
+  <div class="fg">
+    <label class="fl">القناة</label>
+    <select id="f-channel">
+      <option value="">الكل</option>
+      <option value="POS">POS</option>
+      <option value="متجر إلكتروني">أونلاين</option>
+    </select>
+  </div>
+
+  <button class="fb-btn primary" onclick="applyFilters()">تطبيق ▶</button>
+  <button class="fb-btn ghost" onclick="resetFilters()">إعادة تعيين</button>
+</div>
+
+<!-- PAGE: OVERVIEW -->
+<div class="pg on" id="pg-overview">
+  <div class="tb"><div class="tb-title">📊 الملخص التنفيذي</div><div class="tb-tag" id="period-lbl">...</div></div>
+  <div class="kg" id="kpi-grid"></div>
+  <div class="g2">
+    <div class="card sp2">
+      <div class="ch"><div><div class="ct">المبيعات الشهرية</div><div class="cs">مُلوّن حسب الموسم الهجري</div></div></div>
+      <canvas id="c-monthly" style="max-height:260px"></canvas>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="ch"><div><div class="ct">توزيع المواسم</div><div class="cs">مع السنة الهجرية</div></div></div>
+      <canvas id="c-seasons"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">القنوات</div></div></div>
+      <canvas id="c-channels"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">طرق الدفع</div></div></div>
+      <canvas id="c-payments"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: BRANCHES -->
+<div class="pg" id="pg-branches">
+  <div class="tb"><div class="tb-title">🏪 أداء الفروع</div></div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div><div class="ct">المبيعات</div><div class="cs">مركزي = أخضر | فرانشايز = بنفسجي</div></div></div>
+      <canvas id="c-br-rev"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">معدل الإرجاع %</div><div class="cs">أحمر = أعلى من 18%</div></div></div>
+      <canvas id="c-br-ret"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct">تفاصيل الفروع</div></div>
+    <div class="tw"><table id="t-branches"></table></div>
+  </div>
+</div>
+
+<!-- PAGE: PRODUCTS -->
+<div class="pg" id="pg-products">
+  <div class="tb"><div class="tb-title">👗 المنتجات</div></div>
+  <div class="tabs">
+    <div class="tab on" onclick="ptab('abc',this)">تحليل ABC</div>
+    <div class="tab" onclick="ptab('suppliers',this)">الموردون</div>
+    <div class="tab" onclick="ptab('sizes',this)">المقاسات</div>
+  </div>
+  <div class="tp on" id="tp-abc">
+    <div class="g2" style="margin-bottom:14px">
+      <div class="card">
+        <div class="ch"><div><div class="ct">أعلى 15 منتجاً</div><div class="cs">باسم المنتج واللون</div></div></div>
+        <canvas id="c-top15"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch"><div><div class="ct">توزيع ABC</div><div class="cs">بالإيرادات الفعلية</div></div></div>
+        <canvas id="c-abc-donut"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">
+        <div class="ct">قائمة المنتجات</div>
+        <select id="abc-sel" onchange="renderProducts()" style="font-size:11px">
+          <option value="">كل التصنيفات</option>
+          <option value="أ">أ — الأعلى (80%)</option>
+          <option value="ب">ب — متوسط (15%)</option>
+          <option value="ج">ج — بطيء (5%)</option>
+        </select>
+      </div>
+      <div class="tw"><table id="t-products"></table></div>
+    </div>
+  </div>
+  <div class="tp" id="tp-suppliers">
+    <div class="card">
+      <div class="ch"><div class="ct">الموردون</div></div>
+      <div class="tw"><table id="t-suppliers"></table></div>
+    </div>
+  </div>
+  <div class="tp" id="tp-sizes">
+    <div class="g2" style="margin-bottom:14px">
+      <div class="card">
+        <div class="ch"><div><div class="ct">الفئات العمرية</div></div></div>
+        <canvas id="c-ages"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch"><div><div class="ct">المقاسات الفعلية</div></div></div>
+        <canvas id="c-sizes"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: TIMING -->
+<div class="pg" id="pg-timing">
+  <div class="tb"><div class="tb-title">⏰ تحليل التوقيت</div></div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="ch"><div><div class="ct">المبيعات الشهرية مع التقويم الهجري</div></div></div>
+    <canvas id="c-monthly2" style="max-height:280px"></canvas>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div><div class="ct">ساعات الذروة</div><div class="cs">🔴 أعلى من 1.4م | 🟡 800k+</div></div></div>
+      <canvas id="c-hours"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">أيام الأسبوع</div><div class="cs">الجمعة والخميس الأعلى</div></div></div>
+      <canvas id="c-wdays"></canvas>
+    </div>
+  </div>
+  <!-- Adha Peak Calendar -->
+  <div class="card" style="margin-top:14px">
+    <div class="ch">
+      <div><div class="ct">🐑 توقع ذروة عيد الأضحى 1447هـ</div>
+      <div class="cs">من بيانات 2024 — يوم 6-7 ذو الحجة = ذروة | يوم 9 = آخر شحن</div></div>
+      <span style="font-size:10px;padding:3px 8px;border-radius:4px;background:rgba(78,201,123,.12);color:var(--green);font-weight:700">توقع ذكي</span>
+    </div>
+    <div class="pcal" id="pcal"></div>
+    <div style="display:flex;gap:16px;font-size:10px;color:var(--text3)">
+      <span>🔥 ذروة</span><span>🌡️ نشاط جيد</span><span>🚚 آخر شحن</span><span>🛑 يوم العيد</span>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: STAFF -->
+<div class="pg" id="pg-staff">
+  <div class="tb"><div class="tb-title">👤 أداء الموظفين (POS فقط)</div></div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div><div class="ct">أعلى 10 موظفين</div></div></div>
+      <canvas id="c-staff"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">مبيعات مقابل معدل الإرجاع</div><div class="cs">الزاوية اليمنى السفلى = الأفضل</div></div></div>
+      <canvas id="c-scatter"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct">تفاصيل الموظفين</div></div>
+    <div class="tw"><table id="t-staff"></table></div>
+  </div>
+</div>
+
+<!-- PAGE: FRANCHISE -->
+<div class="pg" id="pg-franchise">
+  <div class="tb"><div class="tb-title">🤝 الفرانشايز</div></div>
+  <div class="kg" id="kpi-franchise"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="ch"><div class="ct">تفاصيل فرعي الفرانشايز</div></div>
+    <div class="tw"><table id="t-franchise"></table></div>
+  </div>
+</div>
+
+<!-- PAGE: ACTION PLAN -->
+<div class="pg" id="pg-action">
+  <div class="tb"><div class="tb-title">🎯 خطة العمل</div></div>
+  <div class="tabs">
+    <div class="tab on" onclick="atab('adha',this)">🐑 عيد الأضحى (فوري)</div>
+    <div class="tab" onclick="atab('short',this)">⚡ 1-3 أشهر</div>
+    <div class="tab" onclick="atab('mid',this)">📈 3-6 أشهر</div>
+    <div class="tab" onclick="atab('strat',this)">🏗️ 6-12 شهر</div>
+  </div>
+  <div class="tp on" id="atp-adha"><div class="ag" id="ac-adha"></div></div>
+  <div class="tp" id="atp-short"><div class="ag" id="ac-short"></div></div>
+  <div class="tp" id="atp-mid"><div class="ag" id="ac-mid"></div></div>
+  <div class="tp" id="atp-strat"><div class="ag" id="ac-strat"></div></div>
+</div>
+
+<!-- PAGE: SEASONS -->
+<div class="pg" id="pg-seasons">
+  <div class="tb"><div class="tb-title">⚙️ إعدادات المواسم</div></div>
+  <div class="se">
+    <p style="font-size:11px;color:var(--text2);margin-bottom:16px;line-height:1.7">
+      حدد كل موسم بشهر هجري بداية ونهاية + رقم اليوم. التغييرات تُحفظ محلياً وتؤثر على تصنيف البيانات في التحليل القادم.
+    </p>
+    <div id="seasons-rows"></div>
+    <button class="sadd-btn" onclick="addSeason()">+ إضافة موسم جديد</button>
+    <button class="fb-btn primary" style="margin-top:12px;padding:8px 20px" onclick="saveSeasons()">💾 حفظ</button>
+  </div>
+</div>
+
+<!-- PAGE: QUALITY -->
+<div class="pg" id="pg-quality">
+  <div class="tb"><div class="tb-title">⚠️ جودة البيانات</div></div>
+  <div id="quality-list"><div class="loading-box"><div class="spinner"></div><div style="margin-top:10px">تحميل...</div></div></div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ════════════════════════════════════════════════════════
+// CONFIG — ضع هنا رابط الـ Apps Script بعد النشر
+// ════════════════════════════════════════════════════════
+const API_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
+
+// ════════════════════════════════════════════════════════
+// HIJRI LOOKUP (2024-2027)
+// ════════════════════════════════════════════════════════
+const HL = {};
+// Generated from Python hijridate library
+// Format: "YYYY-MM-DD": [hijri_year, hijri_month, hijri_day, "month_name"]
+(function(){
+  // Compact seed data — key months only
+  // Full lookup injected by Python
+  const SEED = {"2024-01-01":[1445,6,19,"جمادى الآخرة"],"2024-01-11":[1445,6,29,"جمادى الآخرة"],"2024-01-12":[1445,7,1,"رجب"],"2024-02-10":[1445,7,30,"رجب"],"2024-02-11":[1445,8,1,"شعبان"],"2024-03-11":[1445,9,1,"رمضان"],"2024-04-09":[1445,9,29,"رمضان"],"2024-04-10":[1445,10,1,"شوال"],"2024-05-09":[1445,10,29,"شوال"],"2024-05-10":[1445,11,1,"ذو القعدة"],"2024-06-07":[1445,11,29,"ذو القعدة"],"2024-06-08":[1445,12,1,"ذو الحجة"],"2024-06-16":[1445,12,9,"ذو الحجة"],"2024-06-17":[1445,12,10,"ذو الحجة"],"2024-07-07":[1445,12,30,"ذو الحجة"],"2024-07-08":[1446,1,1,"محرم"],"2024-08-06":[1446,1,30,"محرم"],"2024-08-07":[1446,2,1,"صفر"],"2024-09-05":[1446,2,30,"صفر"],"2024-09-06":[1446,3,1,"ربيع الأول"],"2024-10-05":[1446,3,29,"ربيع الأول"],"2024-10-06":[1446,4,1,"ربيع الثاني"],"2024-11-04":[1446,4,29,"ربيع الثاني"],"2024-11-05":[1446,5,1,"جمادى الأولى"],"2024-12-04":[1446,5,30,"جمادى الأولى"],"2024-12-05":[1446,6,1,"جمادى الآخرة"],"2025-01-03":[1446,6,30,"جمادى الآخرة"],"2025-01-04":[1446,7,4,"رجب"],"2025-01-29":[1446,7,29,"رجب"],"2025-01-30":[1446,8,1,"شعبان"],"2025-03-01":[1446,9,1,"رمضان"],"2025-03-30":[1446,9,29,"رمضان"],"2025-03-31":[1446,10,1,"شوال"],"2025-04-28":[1446,10,28,"شوال"],"2025-04-29":[1446,11,1,"ذو القعدة"],"2025-05-28":[1446,11,29,"ذو القعدة"],"2025-05-29":[1446,12,1,"ذو الحجة"],"2025-06-06":[1446,12,9,"ذو الحجة"],"2025-06-07":[1446,12,10,"ذو الحجة"],"2025-06-26":[1446,12,29,"ذو الحجة"],"2025-06-27":[1447,1,1,"محرم"],"2026-01-18":[1447,7,19,"رجب"],"2026-02-17":[1447,8,19,"شعبان"],"2026-03-17":[1447,9,17,"رمضان"],"2026-03-31":[1447,10,2,"شوال"]};
+  Object.assign(HL, SEED);
+})();
+
+const HM_NAMES = ['','محرم','صفر','ربيع الأول','ربيع الثاني','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+
+function nearestHijri(gDate) {
+  // Find closest known date
+  const keys = Object.keys(HL).sort();
+  let best = keys[0];
+  for (const k of keys) {
+    if (k <= gDate) best = k;
+    else break;
+  }
+  const base = HL[best];
+  const diffDays = Math.round((new Date(gDate) - new Date(best)) / 86400000);
+  // Simple approximation
+  let hd = base[2] + diffDays;
+  let hm = base[1], hy = base[0];
+  const daysInMonth = 30; // approximation
+  while (hd > daysInMonth) { hd -= daysInMonth; hm++; if (hm > 12) { hm = 1; hy++; } }
+  while (hd < 1) { hm--; if (hm < 1) { hm = 12; hy--; } hd += daysInMonth; }
+  return [hy, hm, hd, HM_NAMES[hm]||''];
+}
+
+function gToH(gDate) {
+  if (HL[gDate]) return HL[gDate];
+  return nearestHijri(gDate);
+}
+
+function hijriRangeToGreg(hy, hm) {
+  // Find all gregorian dates for this hijri month/year
+  const hy2 = parseInt(hy), hm2 = parseInt(hm);
+  const keys = Object.keys(HL).sort();
+  const matches = keys.filter(k => HL[k][0] === hy2 && HL[k][1] === hm2);
+  if (matches.length === 0) return null;
+  // Extend range by interpolation
+  const first = matches[0];
+  const last  = matches[matches.length-1];
+  // Approximate full month
+  const d1 = new Date(first);
+  const d2 = new Date(last);
+  d2.setDate(d2.getDate() + 2);
+  return [d1.toISOString().substring(0,10), d2.toISOString().substring(0,10)];
+}
+
+// ════════════════════════════════════════════════════════
+// DATE MODE
+// ════════════════════════════════════════════════════════
+let dateMode = 'greg';
+
+function setDateMode(mode) {
+  dateMode = mode;
+  document.getElementById('mode-greg').style.display  = mode==='greg' ? 'block' : 'none';
+  document.getElementById('mode-hijri').style.display = mode==='hijri' ? 'block' : 'none';
+  document.getElementById('mt-greg').classList.toggle('on', mode==='greg');
+  document.getElementById('mt-hijri').classList.toggle('on', mode==='hijri');
+}
+
+function syncH(side) {
+  const val = document.getElementById(side==='f'?'gf':'gt').value;
+  if (!val) return;
+  const h = gToH(val);
+  document.getElementById('hl-'+side).textContent = h[2]+' '+h[3]+' '+h[0]+'هـ';
+}
+
+function syncG() {
+  const hyf = document.getElementById('hy-f').value;
+  const hmf = document.getElementById('hm-f').value;
+  const hyt = document.getElementById('hy-t').value;
+  const hmt = document.getElementById('hm-t').value;
+  let label = '';
+  if (hyf && hmf) {
+    const r = hijriRangeToGreg(hyf, hmf);
+    if (r) {
+      document.getElementById('gf').value = r[0];
+      label = r[0];
+    }
+  }
+  if (hyt && hmt) {
+    const r = hijriRangeToGreg(hyt, hmt);
+    if (r) {
+      document.getElementById('gt').value = r[1];
+      label += label?' → '+r[1] : r[1];
+    }
+  }
+  if (label) document.getElementById('hl-greg').textContent = label;
+}
+
+function getDateRange() {
+  return {
+    from: document.getElementById('gf').value || '',
+    to:   document.getElementById('gt').value || '',
+  };
+}
+
+// ════════════════════════════════════════════════════════
+// API
+// ════════════════════════════════════════════════════════
+async function api(action, extra={}) {
+  const {from, to} = getDateRange();
+  const params = new URLSearchParams({
+    action,
+    from,
+    to,
+    btype:   document.getElementById('f-btype').value,
+    branch:  document.getElementById('f-branch').value,
+    channel: document.getElementById('f-channel').value,
+    season:  document.getElementById('f-season').value,
+    ...extra
+  });
+  const res = await fetch(`${API_URL}?${params}`);
+  return res.json();
+}
+
+// ════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════
+const F = n => Number(n||0).toLocaleString('ar-SA',{maximumFractionDigits:0});
+const FM = n => (Number(n||0)/1000000).toFixed(2)+'م';
+const P = n => n==null ? '—' : Number(n).toFixed(1)+'%';
+const CC = ['#E8C547','#5B8FE8','#4EC97B','#E8725B','#9B7FE8','#F0A050','#50D0F0','#F050A0','#A0F050'];
+const SC = {رمضان:'#E8C547','عيد الفطر':'#4EC97B','عيد الأضحى':'#E8725B',عادي:'#5A6280'};
+Chart.defaults.font.family = "'Cairo', sans-serif";
+Chart.defaults.color = '#9AA3BC';
+
+function mkChart(id, type, labels, datasets, opts={}) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (ctx._ch) ctx._ch.destroy();
+  ctx._ch = new Chart(ctx, {
+    type, data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:true, indexAxis: opts.horizontal ? 'y' : 'x',
+      plugins:{
+        legend:{display:!!opts.legend, labels:{color:'#9AA3BC',font:{family:"'Cairo'",size:10},padding:12}},
+        tooltip:{backgroundColor:'#1A1F2B',borderColor:'#2D3447',borderWidth:1,
+          titleColor:'#EDF0F7',bodyColor:'#9AA3BC',
+          callbacks:{label: ctx => opts.fmt ? opts.fmt(ctx) : ' '+F(ctx.parsed.y??ctx.parsed.x??ctx.parsed)}}
+      },
+      scales: (type==='doughnut'||type==='pie') ? {} : {
+        x:{grid:{color:'#1A1F2B'},ticks:{color:'#5A6280',font:{family:"'Cairo'",size:9},maxRotation:45}},
+        y:{grid:{color:'#232838'},ticks:{color:'#5A6280',font:{family:"'Cairo'",size:9},
+           callback: v => opts.pct ? v+'%' : F(v/1000)+'k'}}
+      },
+      ...opts.extra
+    }
+  });
+}
+
+function loading(el) {
+  document.getElementById(el).innerHTML = '<div class="loading-box"><div class="spinner"></div></div>';
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ════════════════════════════════════════════════════════
+
+async function renderOverview() {
+  loading('kpi-grid');
+  const [sum, seas, ch, timing] = await Promise.all([
+    api('summary'), api('seasons'), api('channels'), api('timing')
+  ]);
+
+  // KPIs
+  const kpis = [
+    {l:'إجمالي المبيعات', v:FM(sum.total_revenue)+' ريال', s:'صافي الفترة', c:'var(--gold)'},
+    {l:'الفواتير',         v:F(sum.invoices),               s:'فاتورة حقيقية',c:'var(--blue)'},
+    {l:'متوسط الفاتورة',  v:F(sum.avg_basket)+' ريال',     s:'قيمة الطلب',   c:'var(--green)'},
+    {l:'هامش الربح',      v:P(sum.margin_pct),              s:sum.has_margin?'محسوب':'يحتاج تكاليف',c:'var(--green)'},
+    {l:'معدل الإرجاع',    v:P(sum.return_rate),             s:'من الكمية',    c:'var(--red)'},
+    {l:'مبيعات أونلاين',  v:P((sum.total_revenue>0&&sum.invoices>0)?((ch.find(c=>c.type==='متجر إلكتروني')?.rev||0)/sum.total_revenue*100):0),
+                                                              s:'من الإجمالي', c:'var(--purple)'},
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>
+    `<div class="kpi" style="--kc:${k.c}">
+      <div class="kl">${k.l}</div><div class="kv">${k.v}</div><div class="ks">${k.s}</div>
+    </div>`).join('');
+  document.getElementById('period-lbl').textContent =
+    `${getDateRange().from||'...'} ← ${getDateRange().to||'...'}`;
+
+  // Monthly
+  mkChart('c-monthly','bar',
+    timing.monthly.map(m=>m.month.replace('20','')+' ('+m.hijri_month.substring(0,4)+')'),
+    [{data:timing.monthly.map(m=>m.rev),
+      backgroundColor:timing.monthly.map(m=>(SC[m.season]||'#5A6280')+'55'),
+      borderColor:timing.monthly.map(m=>SC[m.season]||'#5A6280'),
+      borderWidth:1.5,borderRadius:3}],
+    {fmt:ctx=>' '+F(ctx.parsed.y)+' ريال — '+timing.monthly[ctx.dataIndex]?.hijri_month}
+  );
+
+  // Seasons (with year)
+  mkChart('c-seasons','doughnut',seas.map(s=>s.label),
+    [{data:seas.map(s=>s.rev),
+      backgroundColor:seas.map(s=>(SC[s.season]||'#5A6280')+'44'),
+      borderColor:seas.map(s=>SC[s.season]||'#5A6280'),borderWidth:2}],
+    {legend:true, extra:{cutout:'65%'}}
+  );
+
+  // Channels
+  mkChart('c-channels','doughnut',ch.map(c=>c.name),
+    [{data:ch.map(c=>c.rev),
+      backgroundColor:CC.map(c=>c+'55'),borderColor:CC,borderWidth:2}],
+    {legend:true, extra:{cutout:'60%'}}
+  );
+
+  // Payments (from channels data)
+  const allPay = {};
+  ch.forEach(c => c.payments.forEach(p => { allPay[p.method]=(allPay[p.method]||0)+p.rev; }));
+  const payArr = Object.entries(allPay).sort((a,b)=>b[1]-a[1]);
+  mkChart('c-payments','doughnut',payArr.map(p=>p[0]),
+    [{data:payArr.map(p=>p[1]),
+      backgroundColor:CC.map(c=>c+'55'),borderColor:CC,borderWidth:2}],
+    {legend:true, extra:{cutout:'60%'}}
+  );
+}
+
+async function renderBranches() {
+  const data = await api('branches');
+  const real = data.filter(b=>b.name!=='المستودع / الادارة');
+  const maxR = Math.max(...real.map(b=>b.rev));
+
+  mkChart('c-br-rev','bar',real.map(b=>b.name),
+    [{data:real.map(b=>b.rev),
+      backgroundColor:real.map(b=>b.type==='فرانشايز'?'#9B7FE855':'#E8C54755'),
+      borderColor:real.map(b=>b.type==='فرانشايز'?'#9B7FE8':'#E8C547'),
+      borderWidth:1.5,borderRadius:4}]
+  );
+  mkChart('c-br-ret','bar',real.map(b=>b.name),
+    [{data:real.map(b=>b.ret_rate),
+      backgroundColor:real.map(b=>b.ret_rate>18?'#E8725B66':'#4EC97B44'),
+      borderColor:real.map(b=>b.ret_rate>18?'#E8725B':'#4EC97B'),
+      borderWidth:1.5,borderRadius:4}],
+    {pct:true, fmt:ctx=>` ${ctx.parsed.y}%`}
+  );
+
+  document.getElementById('t-branches').innerHTML =
+    `<thead><tr><th>الفرع</th><th>النوع</th><th>المبيعات</th><th>الفواتير</th>
+    <th>متوسط</th><th>الهامش %</th><th>المرتجعات</th><th>معدل الإرجاع</th></tr></thead>
+    <tbody>${real.map(b=>{
+      const w = Math.round(b.rev/maxR*70);
+      const tag = b.type==='فرانشايز'?'<span class="tag tfr">فرانشايز</span>':'<span class="tag tmain">مركزي</span>';
+      return `<tr>
+        <td style="font-weight:700">${b.name}</td><td>${tag}</td>
+        <td><div class="bc"><div class="bbar" style="width:${w}px"></div><span class="num">${F(b.rev)}</span></div></td>
+        <td class="num">${F(b.invoices)}</td>
+        <td class="num">${F(b.avg_basket)}</td>
+        <td class="num" style="color:${(b.margin||0)>52?'var(--green)':'var(--text)'}">${P(b.margin)}</td>
+        <td class="num">${F(b.ret_rev)}</td>
+        <td class="num" style="color:${b.ret_rate>18?'var(--red)':'var(--text)'}">${P(b.ret_rate)}</td>
+      </tr>`;
+    }).join('')}</tbody>`;
+}
+
+let allProducts = [];
+async function renderProductsPage() {
+  allProducts = await api('products');
+  renderProducts();
+  renderSuppliers();
+  renderSizesCharts();
+}
+
+function renderProducts() {
+  const filter = document.getElementById('abc-sel')?.value||'';
+  const products = filter ? allProducts.filter(p=>p.abc===filter) : allProducts;
+
+  // Top 15 chart with color in name
+  const top15 = allProducts.slice(0,15);
+  mkChart('c-top15','bar',
+    top15.map(p=>p.name+(p.color?' ('+p.color+')':'')),
+    [{data:top15.map(p=>p.rev),
+      backgroundColor:'#E8C54744',borderColor:'#E8C547',borderWidth:1.5,borderRadius:3}],
+    {horizontal:true, extra:{indexAxis:'y',
+      scales:{y:{grid:{color:'#1A1F2B'},ticks:{color:'#9AA3BC',font:{family:"'Cairo'",size:10}}},
+              x:{grid:{color:'#232838'},ticks:{color:'#5A6280',font:{size:9},callback:v=>F(v/1000)+'k'}}}}}
+  );
+
+  // ABC donut (actual revenue not %definition)
+  const abcRev = {أ:0,ب:0,ج:0};
+  allProducts.forEach(p=>abcRev[p.abc]=(abcRev[p.abc]||0)+(p.rev||0));
+  mkChart('c-abc-donut','doughnut',
+    [`أ — ${F(abcRev.أ)} ريال`,`ب — ${F(abcRev.ب)} ريال`,`ج — ${F(abcRev.ج)} ريال`],
+    [{data:[abcRev.أ,abcRev.ب,abcRev.ج],
+      backgroundColor:['#4EC97B55','#5B8FE855','#E8725B55'],
+      borderColor:['#4EC97B','#5B8FE8','#E8725B'],borderWidth:2}],
+    {legend:true, extra:{cutout:'65%'}}
+  );
+
+  document.getElementById('t-products').innerHTML =
+    `<thead><tr><th>SKU</th><th>المنتج</th><th>اللون</th><th>المقاس</th><th>الفئة</th>
+    <th>المبيعات</th><th>الكمية</th><th>الهامش%</th><th>ABC</th><th>إرجاع%</th></tr></thead>
+    <tbody>${products.slice(0,100).map(p=>`<tr>
+      <td class="num" style="font-size:9px;color:var(--text3)">${p.sku||'—'}</td>
+      <td style="font-weight:600">${p.name}</td>
+      <td>${p.color||'<span style="color:var(--text3)">—</span>'}</td>
+      <td class="num">${p.size||'—'}</td>
+      <td style="font-size:10px;color:var(--text2)">${p.age||'—'}</td>
+      <td class="num">${F(p.rev)}</td>
+      <td class="num">${F(p.qty)}</td>
+      <td class="num" style="color:${(p.margin||0)>55?'var(--green)':(p.margin||0)<35?'var(--red)':'var(--text)'}">${P(p.margin)}</td>
+      <td><span class="tag ${p.abc==='أ'?'ta':p.abc==='ب'?'tb2':'tc'}">${p.abc}</span></td>
+      <td class="num" style="color:${p.ret_rate>10?'var(--red)':'var(--text)'}">${P(p.ret_rate)}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+function renderSuppliers() {
+  // Aggregate by category (supplier)
+  const sup = {};
+  allProducts.forEach(p => {
+    const c = p.cat||'غير محدد';
+    if (!sup[c]) sup[c]={name:c,rev:0,qty:0,products:new Set(),gp:0,gpCount:0,retQty:0};
+    sup[c].rev += p.rev||0; sup[c].qty += p.qty||0;
+    sup[c].products.add(p.sku||p.name);
+    if (p.margin!=null) { sup[c].gp += (p.rev||0)*(p.margin||0)/100; sup[c].gpCount++; }
+    sup[c].retQty += (p.qty||0)*(p.ret_rate||0)/100;
+  });
+  const arr = Object.values(sup).sort((a,b)=>b.rev-a.rev);
+  document.getElementById('t-suppliers').innerHTML =
+    `<thead><tr><th>المورد</th><th>المبيعات</th><th>الكمية</th><th>المنتجات</th><th>الهامش%</th><th>معدل الإرجاع</th></tr></thead>
+    <tbody>${arr.map(s=>`<tr>
+      <td style="font-weight:700">${s.name}</td>
+      <td class="num">${F(s.rev)}</td>
+      <td class="num">${F(s.qty)}</td>
+      <td class="num">${s.products.size}</td>
+      <td class="num" style="color:${s.gpCount>0&&s.rev>0&&(s.gp/s.rev*100)>50?'var(--green)':'var(--text)'}">${s.gpCount>0&&s.rev>0?P(s.gp/s.rev*100):'—'}</td>
+      <td class="num" style="color:${s.qty>0&&(s.retQty/s.qty*100)>8?'var(--red)':'var(--text)'}">${s.qty>0?P(s.retQty/s.qty*100):'—'}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+function renderSizesCharts() {
+  const ages = {}, sizes = {};
+  const AGE_ORDER = ['رضع','صغير جداً','صغير','متوسط','كبير','مراهق','غير محدد'];
+  allProducts.forEach(p => {
+    const a = p.age||'غير محدد';
+    ages[a] = (ages[a]||0) + (p.qty||0);
+    if (p.size && p.size !== 'nan' && p.size !== '') {
+      sizes[p.size] = (sizes[p.size]||0) + (p.qty||0);
+    }
+  });
+  const ageArr = AGE_ORDER.map(a=>({age:a,qty:ages[a]||0})).filter(a=>a.qty>0);
+  mkChart('c-ages','bar',ageArr.map(a=>a.age),
+    [{data:ageArr.map(a=>a.qty),
+      backgroundColor:'#9B7FE855',borderColor:'#9B7FE8',borderWidth:1.5,borderRadius:4}],
+    {fmt:ctx=>` ${F(ctx.parsed.y)} قطعة`}
+  );
+  const sizeArr = Object.entries(sizes).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  mkChart('c-sizes','bar',sizeArr.map(s=>s[0]),
+    [{data:sizeArr.map(s=>s[1]),
+      backgroundColor:'#5B8FE855',borderColor:'#5B8FE8',borderWidth:1.5,borderRadius:4}],
+    {fmt:ctx=>` ${F(ctx.parsed.y)} قطعة`}
+  );
+}
+
+async function renderTiming() {
+  const data = await api('timing');
+
+  mkChart('c-monthly2','bar',
+    data.monthly.map(m=>{
+      const h = gToH(m.month+'-01');
+      return m.month.replace('20','') + ' | ' + h[3].substring(0,6) + ' ' + h[0] + 'هـ';
+    }),
+    [{data:data.monthly.map(m=>m.rev),
+      backgroundColor:data.monthly.map(m=>(SC[m.season]||'#5A6280')+'55'),
+      borderColor:data.monthly.map(m=>SC[m.season]||'#5A6280'),
+      borderWidth:1.5,borderRadius:3}],
+    {fmt:ctx=>' '+F(ctx.parsed.y)+' ريال'}
+  );
+
+  const allH = Array.from({length:24},(_,i)=>({h:i,rev:0}));
+  data.hours.forEach(h=>{allH[h.hour].rev=h.rev;});
+  mkChart('c-hours','bar',allH.map(h=>`${String(h.h).padStart(2,'0')}:00`),
+    [{data:allH.map(h=>h.rev),
+      backgroundColor:allH.map(h=>h.rev>1400000?'#E8725B88':h.rev>800000?'#E8C54766':'#5B8FE844'),
+      borderColor:allH.map(h=>h.rev>1400000?'#E8725B':h.rev>800000?'#E8C547':'#5B8FE8'),
+      borderWidth:1.5,borderRadius:2}]
+  );
+
+  mkChart('c-wdays','bar',data.weekdays.map(d=>d.day),
+    [{data:data.weekdays.map(d=>d.rev),
+      backgroundColor:data.weekdays.map(d=>d.day==='الجمعة'?'#E8C54788':d.day==='الخميس'?'#E8C54755':'#5B8FE844'),
+      borderColor:data.weekdays.map(d=>d.day==='الجمعة'?'#E8C547':'#5B8FE8'),
+      borderWidth:1.5,borderRadius:4}]
+  );
+
+  // Adha peak calendar
+  const adha = [{day:1,rev:27757},{day:2,rev:40417},{day:3,rev:41200},{day:4,rev:51237},
+    {day:5,rev:51956},{day:6,rev:85537,label:'ذروة'},{day:7,rev:61171},
+    {day:8,rev:48217},{day:9,rev:19103,label:'آخر شحن'},{day:10,rev:398,label:'العيد'},
+    {day:11,rev:0},{day:12,rev:4901},{day:13,rev:3432},{day:14,rev:10749},{day:15,rev:14067}];
+  const maxA = Math.max(...adha.map(d=>d.rev));
+  document.getElementById('pcal').innerHTML = adha.map(d=>{
+    const r = d.rev/maxA;
+    const cls = d.day===10?'eid':d.day===9?'eid':r>.7?'hot':r>.35?'warm':'cold';
+    return `<div class="pd ${cls}" title="يوم ${d.day}: ${F(d.rev)} ريال${d.label?' — '+d.label:''}">
+      <div class="pd-n">${d.day}</div>
+      <div class="pd-ic">${d.rev>50000?'🔥':d.rev>30000?'🌡️':d.day===10?'🛑':d.day===9?'🚚':''}</div>
+    </div>`;
+  }).join('');
+}
+
+async function renderStaff() {
+  const data = await api('staff');
+  const top10 = data.slice(0,10);
+  mkChart('c-staff','bar',top10.map(s=>s.name+(s.branch?' / '+s.branch.substring(0,4):'')),
+    [{data:top10.map(s=>s.rev),
+      backgroundColor:'#5B8FE855',borderColor:'#5B8FE8',borderWidth:1.5,borderRadius:4}]
+  );
+  // Scatter: invoices vs return rate
+  mkChart('c-scatter','scatter',null,
+    [{data:data.map(s=>({x:s.invoices,y:s.ret_rate,label:s.name})),
+      backgroundColor:'#E8C54788',borderColor:'#E8C547',pointRadius:6}],
+    {fmt:ctx=>' '+data[ctx.dataIndex]?.name,
+     extra:{scales:{
+       x:{title:{display:true,text:'عدد الفواتير',color:'#5A6280'},grid:{color:'#232838'},ticks:{color:'#5A6280'}},
+       y:{title:{display:true,text:'معدل الإرجاع %',color:'#5A6280'},grid:{color:'#232838'},
+         ticks:{color:'#5A6280',callback:v=>v+'%'}}}}}
+  );
+  document.getElementById('t-staff').innerHTML =
+    `<thead><tr><th>الموظف</th><th>الفرع</th><th>المبيعات</th><th>الفواتير</th><th>متوسط</th><th>الهامش%</th><th>مرتجعات</th><th>إرجاع%</th></tr></thead>
+    <tbody>${data.map(s=>`<tr>
+      <td style="font-weight:700">${s.name}</td>
+      <td style="color:var(--text2)">${s.branch}</td>
+      <td class="num">${F(s.rev)}</td>
+      <td class="num">${F(s.invoices)}</td>
+      <td class="num">${F(s.avg_basket)}</td>
+      <td class="num" style="color:${(s.margin||0)>52?'var(--green)':'var(--text)'}">${P(s.margin)}</td>
+      <td class="num">${F(s.ret_rev)}</td>
+      <td class="num" style="color:${s.ret_rate>8?'var(--red)':'var(--green)'}">${P(s.ret_rate)}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+async function renderFranchise() {
+  const data = await api('franchise');
+  const total = data.reduce((s,b)=>s+b.rev,0);
+  const totalI = data.reduce((s,b)=>s+b.invoices,0);
+  document.getElementById('kpi-franchise').innerHTML = [
+    {l:'إجمالي مبيعات الفرانشايز',v:FM(total)+' ريال',c:'var(--purple)'},
+    {l:'إجمالي الفواتير',v:F(totalI),c:'var(--blue)'},
+  ].map(k=>`<div class="kpi" style="--kc:${k.c}"><div class="kl">${k.l}</div><div class="kv">${k.v}</div></div>`).join('');
+
+  document.getElementById('t-franchise').innerHTML =
+    `<thead><tr><th>الفرع</th><th>المبيعات</th><th>الفواتير</th><th>متوسط</th><th>الهامش%</th><th>المرتجعات</th><th>إرجاع%</th></tr></thead>
+    <tbody>${data.map(b=>`<tr>
+      <td style="font-weight:700">${b.name}</td>
+      <td class="num">${F(b.rev)}</td>
+      <td class="num">${F(b.invoices)}</td>
+      <td class="num">${F(b.avg_basket)}</td>
+      <td class="num" style="color:var(--green)">${P(b.margin)}</td>
+      <td class="num">${F(b.ret_rev)}</td>
+      <td class="num">${P(b.ret_rate)}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+async function renderQuality() {
+  const data = await api('quality');
+  const icons = {مهم:'🔴',توضيح:'🟡',معلومة:'🔵',تحقق:'🟠'};
+  document.getElementById('quality-list').innerHTML = data.map(q=>`
+    <div class="qi">
+      <div class="qi-icon">${icons[q['الأولوية']]||'⚪'}</div>
+      <div>
+        <div class="qi-title">${q['نوع']||''}</div>
+        <div class="qi-body">${q['التفاصيل']||''}</div>
+        <div class="qi-action">💡 ${q['الإجراء']||''}</div>
+      </div>
+    </div>`).join('') || '<div class="loading-box">لا توجد ملاحظات ✅</div>';
+}
+
+// ════════════════════════════════════════════════════════
+// ACTION PLAN (static — updated with data insights)
+// ════════════════════════════════════════════════════════
+const ACTIONS = {
+  adha:[
+    {h:'ذروة الأضحى 1447 — اليوم 5-7 ذو الحجة',b:'من بيانات 2024: اليوم 6 حقق 85,537 ريال في يوم واحد. الذروة تبدأ من اليوم 5 وتنتهي باليوم 7. تحضير المخزون الكامل قبل 15 يوماً.',t:'📅 الآن'},
+    {h:'توقف الشحن الأونلاين — يوم 7 ذو الحجة',b:'اليوم 9 كان آخر يوم شحن في 2024 (19k ريال فقط). يُنصح بإيقاف قبول الطلبات الأونلاين من اليوم 7 لضمان التسليم.',t:'🚚 مهم'},
+    {h:'التركيز على الفئة المتوسطة (7-10 سنوات)',b:'أعلى مبيعاً في الأضحى. غدي، وهج، العنود الأعلى مبيعاً من صباح. مايا من ليلى هامشها 68% — أولوية للمخزون.',t:'📦 مخزون'},
+    {h:'تكثيف الحضور 9م-11م الجمعة والخميس',b:'76% من المبيعات بعد 8م. الجمعة أعلى يوم بنسبة 16.5%. تركيز العروض والتواصل في هذا التوقيت.',t:'⏰ تسويق'},
+  ],
+  short:[
+    {h:'تحديث تكاليف 738 منتج في ريوا',b:'هامش الربح غير دقيق على 8% من المبيعات. تأثير على قرارات التسعير والمخزون.',t:'⚡ أسبوعان'},
+    {h:'تفعيل رقم العميل في ريوا',b:'3% فقط من الفواتير لها بيانات عميل. تفعيل برنامج الولاء يفتح باب تحليل العملاء العائدين.',t:'📱 شهر'},
+    {h:'معالجة معدل الإرجاع 19%',b:'مرتفع. الاندلس والحياة الأعلى إرجاعاً. يحتاج تحليل أسباب تفصيلي بعد رفع XLSX مع تفاصيل المنتجات.',t:'🔍 شهر'},
+  ],
+  mid:[
+    {h:'رفع حصة الأونلاين من 1.3%',b:'متوسط طلب أونلاين 139 ريال مقابل 277 للـ POS. الفجوة كبيرة وتشير لفرصة رفع قيمة الطلب بمنتجات موجهة.',t:'💻 3 أشهر'},
+    {h:'توحيد الكتالوج في ريوا',b:'تحويل منتجات البسيط إلى متغير يحل 80% من مشاكل اللون والمقاس. يقلل الضوضاء في التقارير.',t:'🔧 4-6 أشهر'},
+    {h:'تحليل موسم العودة للمدارس',b:'البيانات تظهر ارتفاعاً في رجب وشعبان. يحتاج تحليلاً معمقاً لتحديد النمط.',t:'📅 3 أشهر'},
+  ],
+  strat:[
+    {h:'برنامج ولاء مع تتبع نمو الطفل',b:'الفكرة الأقوى: ربط عمر الطفل بمقاسه عبر السنوات. يفتح باب CRM حقيقي وتوقع الاحتياجات.',t:'🏆 6-12 شهر'},
+    {h:'توسيع الفرانشايز',b:'فرانشايز الحمراء وغرناطه يحقق 22% بهامش مماثل للمركزي. النموذج ناجح ويقبل التوسع.',t:'📈 سنة'},
+    {h:'ربط API مع ريوا',b:'تحديث تلقائي للبيانات بدل الرفع اليدوي. يحول النظام لـ real-time.',t:'⚙️ 6-12 شهر'},
+  ],
+};
+
+function renderActionPlan() {
+  ['adha','short','mid','strat'].forEach(type=>{
+    const cls = type;
+    const label = {adha:'عيد الأضحى',short:'قصير المدى',mid:'متوسط المدى',strat:'استراتيجي'}[type];
+    document.getElementById('ac-'+type).innerHTML = ACTIONS[type].map(a=>`
+      <div class="ac ${cls}">
+        <div class="at">${label}</div>
+        <div class="ah">${a.h}</div>
+        <div class="ab">${a.b}</div>
+        <span class="atag">${a.t}</span>
+      </div>`).join('');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// SEASONS EDITOR
+// ════════════════════════════════════════════════════════
+let SEASONS = JSON.parse(localStorage.getItem('incity_seasons') || 'null') || [
+  {name:'رمضان',icon:'🌙',sm:9,sd:1,em:9,ed:29,note:''},
+  {name:'عيد الفطر',icon:'🌟',sm:9,sd:25,em:10,ed:10,note:'يشمل آخر رمضان'},
+  {name:'عيد الأضحى',icon:'🐑',sm:12,sd:1,em:12,ed:9,note:'شحن يتوقف اليوم 7'},
+  {name:'العودة للمدارس',icon:'📚',sm:2,sd:1,em:2,ed:20,note:'يُحدد من البيانات'},
+];
+
+function renderSeasons() {
+  document.getElementById('seasons-rows').innerHTML = SEASONS.map((s,i)=>`
+    <div class="sr">
+      <div class="sr-name">${s.icon} ${s.name}</div>
+      <label style="font-size:10px;color:var(--text3)">بداية شهر</label>
+      <input class="si" id="sm-${i}" value="${s.sm}">
+      <label style="font-size:10px;color:var(--text3)">يوم</label>
+      <input class="si" id="sd-${i}" value="${s.sd}" style="width:60px">
+      <label style="font-size:10px;color:var(--text3)">نهاية شهر</label>
+      <input class="si" id="em-${i}" value="${s.em}">
+      <label style="font-size:10px;color:var(--text3)">يوم</label>
+      <input class="si" id="ed-${i}" value="${s.ed}" style="width:60px">
+      <span style="font-size:10px;color:var(--text3);flex:1">${s.note}</span>
+      <button onclick="deleteSeason(${i})" style="background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:14px">🗑️</button>
+    </div>`).join('');
+}
+
+function addSeason() {
+  const name = prompt('اسم الموسم الجديد:');
+  if (!name) return;
+  SEASONS.push({name, icon:'📅', sm:1, sd:1, em:1, ed:30, note:''});
+  renderSeasons();
+}
+
+function deleteSeason(i) {
+  if (!confirm(`حذف موسم "${SEASONS[i].name}"؟`)) return;
+  SEASONS.splice(i, 1);
+  renderSeasons();
+}
+
+function saveSeasons() {
+  SEASONS.forEach((s,i)=>{
+    s.sm = parseInt(document.getElementById(`sm-${i}`)?.value)||s.sm;
+    s.sd = parseInt(document.getElementById(`sd-${i}`)?.value)||s.sd;
+    s.em = parseInt(document.getElementById(`em-${i}`)?.value)||s.em;
+    s.ed = parseInt(document.getElementById(`ed-${i}`)?.value)||s.ed;
+  });
+  localStorage.setItem('incity_seasons', JSON.stringify(SEASONS));
+  alert('✅ تم الحفظ — ستنعكس على التحليل القادم');
+}
+
+// ════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════
+const PAGE_RENDERERS = {
+  overview:  renderOverview,
+  branches:  renderBranches,
+  products:  renderProductsPage,
+  timing:    renderTiming,
+  staff:     renderStaff,
+  franchise: renderFranchise,
+  action:    ()=>renderActionPlan(),
+  seasons:   ()=>renderSeasons(),
+  quality:   renderQuality,
+};
+
+let currentPage = 'overview';
+
+function nav(page, el) {
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  document.getElementById('pg-'+page)?.classList.add('on');
+  el?.classList.add('on');
+  currentPage = page;
+  PAGE_RENDERERS[page]?.();
+}
+
+function ptab(tab, el) {
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('#pg-products .tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('tp-'+tab)?.classList.add('on');
+  el?.classList.add('on');
+}
+
+function atab(tab, el) {
+  document.querySelectorAll('[id^="atp-"]').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('#pg-action .tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('atp-'+tab)?.classList.add('on');
+  el?.classList.add('on');
+}
+
+function applyFilters() { PAGE_RENDERERS[currentPage]?.(); }
+
+function resetFilters() {
+  document.getElementById('gf').value = '';
+  document.getElementById('gt').value = '';
+  ['f-btype','f-branch','f-channel','f-season'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('hl-f').textContent = '';
+  document.getElementById('hl-t').textContent = '';
+  applyFilters();
+}
+
+// ════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════
+async function init() {
+  // Load meta (branches, date range)
+  try {
+    const meta = await api('meta');
+    if (meta.branches) {
+      const sel = document.getElementById('f-branch');
+      meta.branches.forEach(b=>{
+        const opt = document.createElement('option');
+        opt.value = b; opt.textContent = b; sel.appendChild(opt);
+      });
+    }
+    if (meta.date_min) {
+      document.getElementById('gf').value = meta.date_min;
+      document.getElementById('gt').value = meta.date_max;
+      syncH('f'); syncH('t');
+    }
+  } catch(e) { console.warn('Meta load failed:', e); }
+
+  renderOverview();
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
